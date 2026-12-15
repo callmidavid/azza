@@ -260,19 +260,19 @@ export default async function HomePage() {
                   <SpringCard className="h-full">
                     <Link
                       href={`/awards/create?template=${encodeURIComponent(tpl.key)}`}
-                      className="group flex h-full flex-col justify-between rounded-3xl border p-3 shadow-sm transition-shadow hover:shadow-md sm:p-3.5"
+                      className="group flex aspect-[7/5] h-full flex-col justify-between rounded-2xl border p-2 shadow-sm transition-shadow hover:shadow-md sm:rounded-3xl sm:p-3"
                       style={{
                         backgroundColor: theme.bg,
                         borderColor: theme.border,
                       }}
                     >
                       <div
-                        className="flex h-full flex-col justify-between rounded-[1.1rem] border bg-[#FFFDF9] p-4 text-[#15221D] sm:rounded-[1.25rem] sm:p-5"
+                        className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl border bg-[#FFFDF9] px-3.5 py-3 text-[#15221D] sm:rounded-2xl sm:px-5 sm:py-4"
                         style={{ borderColor: theme.accent }}
                       >
                         <div>
-                          <div className="flex items-center gap-3">
-                            <div className="h-12 w-12 shrink-0 sm:h-[64px] sm:w-[64px]">
+                          <div className="relative z-10 flex items-center gap-2.5 sm:gap-3">
+                            <div className="h-10 w-10 shrink-0 sm:h-14 sm:w-14">
                               <AwardMemeIllustration
                                 templateKey={tpl.key}
                                 size={64}
@@ -280,25 +280,25 @@ export default async function HomePage() {
                                 style={{ width: "100%", height: "100%" }}
                               />
                             </div>
-                            <h3 className="min-w-0 flex-1 break-words font-sans text-base font-extrabold uppercase leading-tight tracking-tight text-[#15221D] sm:text-lg">
+                            <h3 className="min-w-0 flex-1 break-words font-sans text-sm font-extrabold uppercase leading-tight tracking-tight text-[#15221D] sm:text-base">
                               {tpl.title}
                             </h3>
                           </div>
 
-                          <div className="mt-4 text-center">
-                            <p className="text-[11px] font-medium text-[#4B5E56]">
+                          <div className="relative z-10 mt-2.5 text-center sm:mt-3">
+                            <p className="text-[9px] font-medium text-[#4B5E56] sm:text-[10px]">
                               is proudly presented to:
                             </p>
-                            <p className="mt-1 border-b border-[#15221D]/60 pb-1 font-serif text-lg font-bold text-[#0F3D2E] sm:text-xl">
+                            <p className="mt-0.5 border-b border-[#15221D]/60 pb-0.5 font-serif text-base font-bold text-[#0F3D2E] sm:text-lg">
                               {sampleNames[tpl.key] || "Your Friend"}
                             </p>
-                            <p className="mt-2.5 break-words text-xs leading-relaxed text-[#4B5E56]">
+                            <p className="mt-1.5 line-clamp-2 break-words text-[10px] leading-snug text-[#4B5E56] sm:text-xs">
                               {tpl.defaultCopy}
                             </p>
                           </div>
                         </div>
 
-                        <div className="mt-4 flex items-center justify-between border-t border-[#E4DAC9] pt-3 text-xs font-semibold text-[#0F3D2E] sm:mt-5">
+                        <div className="relative z-10 mt-2 flex items-center justify-between border-t border-[#E4DAC9] pt-2 text-[10px] font-semibold text-[#0F3D2E] sm:mt-3 sm:pt-2.5 sm:text-xs">
                           <span>Personalise award</span>
                           <AwardWinnerSeal size={32} accentColor="#D4A338" textColor="#7A5810" />
                         </div>

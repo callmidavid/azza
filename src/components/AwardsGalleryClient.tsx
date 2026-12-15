@@ -120,12 +120,14 @@ export function AwardsGalleryClient({ templates }: { templates: AwardTemplateDto
             >
               <Link
                 href={`/awards/create?template=${encodeURIComponent(tpl.key)}`}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-[#DFD5C3] bg-[#FFFDF9] p-5 shadow-[0_6px_22px_-10px_rgba(21,34,29,0.16)] transition-shadow hover:shadow-lg sm:p-6"
+                className="group flex aspect-[7/5] h-full flex-col justify-between rounded-2xl border border-[#DFD5C3] bg-[#F4ECE0] p-2 shadow-[0_6px_22px_-10px_rgba(21,34,29,0.16)] transition-shadow hover:shadow-lg sm:rounded-3xl sm:p-3"
               >
-                <div>
+                <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[#D4A338] bg-[#FFFDF9] px-3.5 py-3 text-[#15221D] sm:rounded-2xl sm:px-5 sm:py-4">
+                  <div className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#E4DAC9]/80 sm:inset-2.5 sm:rounded-xl" />
+                  <div className="relative z-10 flex h-full flex-col justify-between">
                   {/* Certificate Header: Meme Drawing + Bold Uppercase Title */}
-                  <div className="flex items-center gap-3.5">
-                    <div className="h-14 w-14 shrink-0 sm:h-16 sm:w-16">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="h-10 w-10 shrink-0 sm:h-14 sm:w-14">
                       <AwardMemeIllustration
                         templateKey={tpl.key}
                         size={64}
@@ -148,26 +150,26 @@ export function AwardsGalleryClient({ templates }: { templates: AwardTemplateDto
                         )}
                         <span>{tpl.badgeLabel}</span>
                       </span>
-                      <h2 className="mt-1 break-words font-sans text-base font-extrabold uppercase leading-[1.12] tracking-tight text-[#15221D] group-hover:text-[#B52B27] sm:text-lg">
+                      <h2 className="mt-1 break-words font-sans text-sm font-extrabold uppercase leading-[1.12] tracking-tight text-[#15221D] group-hover:text-[#B52B27] sm:text-base">
                         {tpl.title}
                       </h2>
                     </div>
                   </div>
 
                   {/* Presented-to line + Quote */}
-                  <div className="mt-4 text-center">
-                    <p className="text-[11px] font-medium text-[#4B5E56]">
+                  <div className="mt-2.5 text-center sm:mt-3">
+                    <p className="text-[9px] font-medium text-[#4B5E56] sm:text-[10px]">
                       is proudly presented to:
                     </p>
                     <div className="mx-auto mt-2.5 w-4/5 border-b border-[#15221D]/60" />
-                    <p className="mt-2.5 break-words text-xs leading-relaxed text-[#4B5E56] sm:text-sm">
+                    <p className="mt-1.5 line-clamp-2 break-words text-[10px] leading-snug text-[#4B5E56] sm:text-xs">
                       {tpl.defaultCopy}
                     </p>
                   </div>
-                </div>
+                  </div>
 
                 {/* Certificate Bottom Row: Date | Gold Seal | Personalise */}
-                <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-end gap-2 pt-2">
+                <div className="relative z-10 mt-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2 border-t border-[#E4DAC9] pt-2 sm:mt-3 sm:pt-2.5">
                   <div className="border-t border-[#15221D]/35 pt-1 text-center text-[10px] font-medium text-[#4B5E56]">
                     Date
                   </div>
@@ -181,6 +183,7 @@ export function AwardsGalleryClient({ templates }: { templates: AwardTemplateDto
                       aria-hidden="true"
                     />
                   </div>
+                </div>
                 </div>
               </Link>
             </motion.div>
