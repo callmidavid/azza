@@ -36,8 +36,10 @@ export async function generateMetadata({
         images: [
           {
             url: award.imageUrl4x5,
+            secureUrl: award.imageUrl4x5,
             width: 1080,
             height: 1350,
+            type: "image/png",
             alt: `${award.recipientName} — ${award.title}`,
           },
         ],
@@ -46,7 +48,12 @@ export async function generateMetadata({
         card: "summary_large_image",
         title,
         description,
-        images: [award.imageUrl4x5],
+        images: [
+          {
+            url: award.imageUrl4x5,
+            alt: `${award.recipientName} — ${award.title}`,
+          },
+        ],
       },
     };
   } catch {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   Flag,
+  Image as ImageIcon,
   MessageCircle,
   Share2,
   Sparkles,
@@ -27,8 +28,14 @@ export function AwardShareClient({
   award: AwardDto;
   justCreated: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedImage, setCopiedImage] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
+
+  // Preload 4:5 PNG blob/file on mount so navigator.share({ files }) executes synchronously inside click gesture
+  const [pngBlob, setPngBlob] = useState<Blob | null>(null);
+  const [pngFile, setPngFile] = useState<File | null>(null);
+
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("harassment_or_bullying");
   const [reportDetails, setReportDetails] = useState("");
@@ -37,63 +44,179 @@ export function AwardShareClient({
   const [reportError, setReportError] = useState<string | null>(null);
 
   const message = award.customMessage?.trim() || award.defaultCopy;
+  const imageEndpoint = `/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=4x5`;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(award.whatsappText)}`;
-  const xShareHref = buildXShareHref(
-    buildXAwardShareText(award.recipientName, award.title),
-    award.shareUrl
-  );
+  const xShareText = buildXAwardShareText(award.recipientName, award.title);
+  const xShareHref = buildXShareHref(xShareText, award.shareUrl);
+
+  useEffect(() => {
+    let active = true;
+    async function preloadImage() {
+      try {
+        const res = await fetch(imageEndpoint);
+        if (!res.ok || !active) return;
+        const blob = await res.blob();
+        if (!active) return;
+        setPngBlob(blob);
+        setPngFile(
+          new File([blob], `azza-award-${award.shareSlug}.png`, {
+            type: "image/png",
+          })
+        );
+      } catch {
+        // Fallback handlers handle missing preloaded blob cleanly
+      }
+    }
+    void preloadImage();
+    return () => {
+      active = false;
+    };
+  }, [award.shareSlug, imageEndpoint]);
+
+  async function ensureImageBlob(): Promise<Blob | null> {
+    if (pngBlob) return pngBlob;
+    try {
+      const res = await fetch(imageEndpoint);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      setPngBlob(blob);
+      setPngFile(
+        new File([blob], `azza-award-${award.shareSlug}.png`, {
+          type: "image/png",
+        })
+      );
+      return blob;
+    } catch {
+      return null;
+    }
+  }
+
+  function triggerClientDownload(blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `azza-award-${award.shareSlug}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function copyImageBlobToClipboard(blob: Blob): Promise<boolean> {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.clipboard ||
+      typeof navigator.clipboard.write !== "function" ||
+      typeof ClipboardItem === "undefined"
+    ) {
+      return false;
+    }
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   async function handleCopyLink() {
     setShareNote(null);
     try {
       await navigator.clipboard.writeText(award.shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
     } catch {
       setShareNote("Copy this link from your address bar to share.");
     }
   }
 
-  async function handleNativeShare() {
+  async function handleCopyImage() {
     setShareNote(null);
-    if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
-      await handleCopyLink();
-      setShareNote("Native share isn't supported in this browser—link copied instead!");
+    const blob = await ensureImageBlob();
+    if (!blob) {
+      setShareNote("Couldn't load the PNG yet—use Download PNG below.");
+      return;
+    }
+    const ok = await copyImageBlobToClipboard(blob);
+    if (ok) {
+      setCopiedImage(true);
+      setShareNote("Certificate image copied! Paste it directly into WhatsApp, X, or any chat.");
+      setTimeout(() => setCopiedImage(false), 2500);
+    } else {
+      triggerClientDownload(blob);
+      setShareNote("Your browser doesn't allow copying images—downloaded the PNG for you instead!");
+    }
+  }
+
+  async function handleSocialShare(channel: "whatsapp" | "x" | "native") {
+    setShareNote(null);
+
+    // 1. Mobile & modern browsers: attach the actual PNG File via Web Share API synchronously
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" &&
+      pngFile &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [pngFile] })
+    ) {
+      try {
+        await navigator.share({
+          title: `${award.recipientName} — ${award.title}`,
+          text: channel === "x" ? `${xShareText} ${award.shareUrl}` : award.whatsappText,
+          files: [pngFile],
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+      }
+    }
+
+    // 2. Desktop / browsers without Web Share file support:
+    // Copy image to clipboard (or download it) so the user attaches the actual certificate PNG,
+    // and open the WhatsApp / X composer with prefilled caption + link.
+    const blob = await ensureImageBlob();
+    let imageReadyMsg = "";
+    if (blob) {
+      const copied = await copyImageBlobToClipboard(blob);
+      if (copied) {
+        setCopiedImage(true);
+        setTimeout(() => setCopiedImage(false), 3000);
+        imageReadyMsg =
+          "Certificate PNG copied to clipboard — paste it straight into your post!";
+      } else {
+        triggerClientDownload(blob);
+        imageReadyMsg = "Certificate PNG downloaded — attach it to your post!";
+      }
+    }
+
+    if (channel === "whatsapp") {
+      window.open(whatsappHref, "_blank", "noopener,noreferrer");
+      setShareNote(imageReadyMsg || "Opened WhatsApp with your award message.");
       return;
     }
 
-    try {
-      // Attempt sharing with image file on mobile browsers that support navigator.canShare({ files })
-      try {
-        const imgRes = await fetch(`/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=4x5`);
-        if (imgRes.ok) {
-          const blob = await imgRes.blob();
-          const file = new File([blob], `azza-award-${award.shareSlug}.png`, {
-            type: "image/png",
-          });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: `${award.recipientName} — ${award.title}`,
-              text: award.whatsappText,
-              files: [file],
-            });
-            return;
-          }
-        }
-      } catch {
-        // Fall through to URL share
-      }
-
-      await navigator.share({
-        title: `${award.recipientName} — ${award.title}`,
-        text: award.whatsappText,
-        url: award.shareUrl,
-      });
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      await handleCopyLink();
-      setShareNote("Share sheet couldn't open—link copied to clipboard.");
+    if (channel === "x") {
+      window.open(xShareHref, "_blank", "noopener,noreferrer");
+      setShareNote(imageReadyMsg || "Opened X composer with your award post.");
+      return;
     }
+
+    // Generic native share fallback (URL-only Web Share or copy link + image)
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: `${award.recipientName} — ${award.title}`,
+          text: award.whatsappText,
+          url: award.shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+      }
+    }
+
+    await handleCopyLink();
+    setShareNote(imageReadyMsg || "Certificate link copied!");
   }
 
   async function handleReportSubmit(e: React.FormEvent) {
@@ -126,7 +249,7 @@ export function AwardShareClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-5xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-12">
       <ConfettiBurst trigger={justCreated} />
 
       {justCreated && (
@@ -138,8 +261,11 @@ export function AwardShareClient({
           className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-[#0F3D2E]/20 bg-[#0F3D2E]/10 px-4 py-3 text-sm font-semibold text-[#0F3D2E]"
         >
           <span className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#B52B27]" aria-hidden="true" />
-            <span>Your Friendship Award is ready! Download or share it on WhatsApp or X below.</span>
+            <Sparkles className="h-4 w-4 shrink-0 text-[#B52B27]" aria-hidden="true" />
+            <span>
+              Your Friendship Award is ready! Share the certificate image directly to WhatsApp,
+              X, or Instagram below.
+            </span>
           </span>
         </motion.div>
       )}
@@ -150,7 +276,7 @@ export function AwardShareClient({
           initial={justCreated ? { opacity: 0, scale: 0.9, y: 18 } : { opacity: 1 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={BOUNCY_SPRING}
-          className="lg:col-span-6"
+          className="min-w-0 lg:col-span-6"
         >
           <div className="mx-auto max-w-md">
             <AwardCardPreview
@@ -167,48 +293,46 @@ export function AwardShareClient({
         </motion.div>
 
         {/* Share, Download & Viral CTA Column */}
-        <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-3xl border border-[#E4DAC9] bg-[#FFFDF9] p-6 shadow-sm sm:p-8">
+        <div className="min-w-0 space-y-6 lg:col-span-6">
+          <div className="rounded-3xl border border-[#E4DAC9] bg-[#FFFDF9] p-5 shadow-sm sm:p-8">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B52B27]/10 px-3 py-1 text-xs font-semibold text-[#B52B27]">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Official Azza Friendship Award</span>
+              <span>Azza Friendship Award</span>
             </span>
 
-            <h1 className="mt-3 font-serif text-3xl font-bold text-[#0F3D2E]">
+            <h1 className="mt-3 break-words font-serif text-2xl font-bold text-[#0F3D2E] sm:text-3xl">
               {award.recipientName} won {award.title}
             </h1>
             <p className="mt-2 text-sm text-[#4B5E56]">
-              Download the high-resolution PNG card for WhatsApp Status or Instagram Stories, or
-              send it straight to your group chat.
+              Send the certificate image straight to WhatsApp, X, or Instagram Stories—or copy
+              the image or link below.
             </p>
 
             {shareNote && (
               <p
                 role="status"
-                className="mt-4 rounded-xl bg-[#FBF3DC] px-3.5 py-2.5 text-xs font-medium text-[#6E4E0A]"
+                className="mt-4 rounded-xl border border-[#D4A338]/40 bg-[#FBF3DC] px-3.5 py-2.5 text-xs font-medium text-[#6E4E0A]"
               >
                 {shareNote}
               </p>
             )}
 
-            {/* Primary Share Actions */}
+            {/* Primary Share Actions (attach PNG via Web Share on mobile, or copy/download PNG + open composer on desktop) */}
             <div className="mt-6 space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="azza-lift inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#16523E] px-5 text-sm font-bold text-[#FFFDF9] hover:bg-[#0F3D2E]"
+                <button
+                  type="button"
+                  onClick={() => handleSocialShare("whatsapp")}
+                  className="azza-btn-3d inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#16523E] px-5 text-sm font-bold text-[#FFFDF9] hover:bg-[#0F3D2E]"
                 >
                   <MessageCircle className="h-4 w-4 text-[#E7BE5E]" aria-hidden="true" />
                   <span>Share on WhatsApp</span>
-                </a>
+                </button>
 
-                <a
-                  href={xShareHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="azza-lift inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#15221D] px-5 text-sm font-bold text-[#FFFDF9] hover:bg-[#0A2B20]"
+                <button
+                  type="button"
+                  onClick={() => handleSocialShare("x")}
+                  className="azza-btn-3d inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#15221D] px-5 text-sm font-bold text-[#FFFDF9] hover:bg-[#0A2B20]"
                 >
                   <svg
                     className="h-4 w-4 fill-current"
@@ -218,26 +342,39 @@ export function AwardShareClient({
                     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                   </svg>
                   <span>Share on X</span>
-                </a>
+                </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => handleSocialShare("native")}
+                className="azza-lift inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#0F3D2E]/25 bg-[#FBF7F0] px-5 text-sm font-semibold text-[#0F3D2E] hover:bg-[#F4ECE0]"
+              >
+                <Share2 className="h-4 w-4 text-[#B52B27]" aria-hidden="true" />
+                <span>Share Image to Instagram, Facebook &amp; More</span>
+              </button>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={handleNativeShare}
-                  className="azza-lift inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#0F3D2E]/25 bg-[#FBF7F0] px-4 text-sm font-semibold text-[#0F3D2E] hover:bg-[#F4ECE0]"
+                  onClick={handleCopyImage}
+                  className="azza-lift inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#0F3D2E]/25 bg-[#FFFDF9] px-4 text-xs font-semibold text-[#0F3D2E] hover:bg-[#FBF7F0] sm:text-sm"
                 >
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Share</span>
+                  {copiedImage ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>{copiedImage ? "Image Copied!" : "Copy Image"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="azza-lift inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#0F3D2E]/25 bg-[#FBF7F0] px-4 text-sm font-semibold text-[#0F3D2E] hover:bg-[#F4ECE0]"
+                  className="azza-lift inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#0F3D2E]/25 bg-[#FFFDF9] px-4 text-xs font-semibold text-[#0F3D2E] hover:bg-[#FBF7F0] sm:text-sm"
                 >
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  <span>{copied ? "Copied!" : "Copy link"}</span>
+                  {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  <span>{copiedLink ? "Link Copied!" : "Copy Link"}</span>
                 </button>
               </div>
             </div>
@@ -280,7 +417,7 @@ export function AwardShareClient({
             <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
               <Link
                 href="/awards"
-                className="azza-lift inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#FFFDF9] px-5 text-sm font-bold text-[#0F3D2E] hover:bg-[#F4ECE0]"
+                className="azza-btn-3d inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#FFFDF9] px-5 text-sm font-bold text-[#0F3D2E] hover:bg-[#F4ECE0]"
               >
                 <Trophy className="h-4 w-4 text-[#B52B27]" aria-hidden="true" />
                 <span>Create your own award</span>
