@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
-import { getPublicBaseUrl } from "@/lib/env";
+import { headers } from "next/headers";
+import { getOriginFromHeaders } from "@/lib/request-origin";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = getPublicBaseUrl();
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const reqHeaders = await headers();
+  const baseUrl = getOriginFromHeaders(reqHeaders);
   const now = new Date();
   return [
     {

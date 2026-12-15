@@ -31,7 +31,8 @@ export async function GET(
 
     const headers: Record<string, string> = {
       "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=86400, s-maxage=86400",
+      "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+      "Access-Control-Allow-Origin": "*",
     };
 
     if (download) {

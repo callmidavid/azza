@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ensureDbReady } from "@/db";
 import { enforceRateLimit, parseJsonBody } from "@/lib/http";
 import { handleApiError, logEvent, newRequestId } from "@/lib/logger";
+import { getOriginFromRequest } from "@/lib/request-origin";
 import { attachSessionCookie, getOrCreateSessionToken, getSessionTokenFromCookies } from "@/lib/session";
 import { buildGroupInviteUrl, buildWhatsAppGroupInviteText } from "@/lib/share";
 import { createGroup } from "@/services/groups";
@@ -20,7 +21,8 @@ export async function POST(req: NextRequest) {
     const db = await ensureDbReady();
     const created = await createGroup(db, body, session.tokenHash);
 
-    const inviteUrl = buildGroupInviteUrl(created.inviteCode);
+    const origin = getOriginFromRequest(req);
+    const inviteUrl = buildGroupInviteUrl(created.inviteCode, origin);
     const whatsappText = buildWhatsAppGroupInviteText(created.groupName, inviteUrl);
 
     logEvent("info", "Group created", {

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ensureDbReady } from "@/db";
-import { getPublicBaseUrl } from "@/lib/env";
 import { ApiError } from "@/lib/logger";
+import { getOriginFromHeaders } from "@/lib/request-origin";
 import { getAwardBySlug } from "@/services/awards";
 import { AwardShareClient } from "@/components/AwardShareClient";
 
@@ -14,12 +15,14 @@ export async function generateMetadata({
   params: Promise<{ shareSlug: string }>;
 }): Promise<Metadata> {
   const { shareSlug } = await params;
+  const reqHeaders = await headers();
+  const origin = getOriginFromHeaders(reqHeaders);
   const db = await ensureDbReady();
 
   try {
-    const award = await getAwardBySlug(db, shareSlug, getPublicBaseUrl());
+    const award = await getAwardBySlug(db, shareSlug, origin);
     const title = `${award.recipientName} won the ${award.title}`;
-    const description = `${award.customMessage || award.defaultCopy} — Made with Azza at useazza.tech`;
+    const description = `${award.customMessage || award.defaultCopy} — Made with Azza`;
 
     return {
       title,
@@ -72,11 +75,13 @@ export default async function AwardSharePage({
 }) {
   const { shareSlug } = await params;
   const { created } = await searchParams;
+  const reqHeaders = await headers();
+  const origin = getOriginFromHeaders(reqHeaders);
   const db = await ensureDbReady();
 
   let award;
   try {
-    award = await getAwardBySlug(db, shareSlug, getPublicBaseUrl());
+    award = await getAwardBySlug(db, shareSlug, origin);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       notFound();
