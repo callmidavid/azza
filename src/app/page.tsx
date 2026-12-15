@@ -13,15 +13,23 @@ import {
 } from "lucide-react";
 import { HeroGiftStage } from "@/components/HeroGiftStage";
 import { AwardMemeIllustration, AwardWinnerSeal } from "@/components/AwardMemeIllustrations";
+import { LiveStatsStrip } from "@/components/LiveStatsStrip";
 import {
   ScrollReveal,
   ScrollStagger,
   ScrollStaggerItem,
   SpringCard,
 } from "@/components/MotionPrimitives";
+import { ensureDbReady } from "@/db";
 import { AWARD_TEMPLATES_SEED, AWARD_THEMES } from "@/db/seed-data";
+import { getPublicStats } from "@/services/stats";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const db = await ensureDbReady();
+  const initialStats = await getPublicStats(db);
+
   const featuredTemplates = [
     AWARD_TEMPLATES_SEED[0], // Biggest Drama Queen
     AWARD_TEMPLATES_SEED[5], // Best at Throwing Shade
@@ -34,6 +42,9 @@ export default function HomePage() {
       <section aria-label="Welcome to Azza">
         <HeroGiftStage />
       </section>
+
+      {/* Live Real-Time Platform Stats */}
+      <LiveStatsStrip initial={initialStats} />
 
       {/* Two Experiences */}
       <ScrollStagger

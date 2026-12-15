@@ -27,6 +27,9 @@ import { GET as myAssignmentGet } from "@/app/api/v1/groups/[id]/my-assignment/r
 import { GET as awardTemplatesGet } from "@/app/api/v1/award-templates/route";
 import { POST as createAwardPost } from "@/app/api/v1/awards/route";
 import { GET as awardImageGet } from "@/app/api/v1/awards/[slug]/image/route";
+import { POST as awardTrackPost } from "@/app/api/v1/awards/[slug]/track/route";
+import { GET as statsGet } from "@/app/api/v1/stats/route";
+import { POST as statsPingPost } from "@/app/api/v1/stats/ping/route";
 
 function extractCookieToken(setCookieHeader: string | null): string | null {
   if (!setCookieHeader) return null;
@@ -222,5 +225,60 @@ describe("HTTP API routes end-to-end", () => {
     expect(limitedRes.status).toBe(429);
     const limitedJson = await limitedRes.json();
     expect(limitedJson.code).toBe("RATE_LIMITED");
+  });
+
+  it("tracks active visitors, groups, awards, downloads, and social shares in live stats", async () => {
+    const pingRes = await statsPingPost(
+      new NextRequest("https://useazza.tech/api/v1/stats/ping", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "4.4.4.4" },
+        body: JSON.stringify({ visitorId: "11111111-1111-4111-8111-111111111111" }),
+      })
+    );
+    expect(pingRes.status).toBe(200);
+
+    const groupRes = await createGroupPost(
+      new NextRequest("https://useazza.tech/api/v1/groups", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "5.5.5.5" },
+        body: JSON.stringify({ name: "Stats Squad", creatorDisplayName: "Zed" }),
+      })
+    );
+    expect(groupRes.status).toBe(201);
+
+    const awardRes = await createAwardPost(
+      new NextRequest("https://useazza.tech/api/v1/awards", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "5.5.5.5" },
+        body: JSON.stringify({
+          templateKey: "biggest-drama-queen",
+          recipientName: "Tomi",
+        }),
+      })
+    );
+    const { award } = await awardRes.json();
+
+    // Download + Track share
+    await awardImageGet(
+      new NextRequest(`https://useazza.tech/api/v1/awards/${award.shareSlug}/image?download=1`),
+      { params: Promise.resolve({ slug: award.shareSlug }) }
+    );
+    const trackRes = await awardTrackPost(
+      new NextRequest(`https://useazza.tech/api/v1/awards/${award.shareSlug}/track`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ channel: "whatsapp" }),
+      }),
+      { params: Promise.resolve({ slug: award.shareSlug }) }
+    );
+    expect(trackRes.status).toBe(200);
+
+    const statsRes = await statsGet();
+    expect(statsRes.status).toBe(200);
+    const stats = await statsRes.json();
+    expect(stats.activeVisitors).toBe(1);
+    expect(stats.groupsCreated).toBe(1);
+    expect(stats.awardsCreated).toBe(1);
+    expect(stats.awardsSharedOrDownloaded).toBe(2);
   });
 });

@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.17",
+    "@neon/config": "^1.14.22",
+    "@neon/env": "^2.1.25",
     "@resvg/resvg-js": "^2.6.2",
     "framer-motion": "^15.0.3",
     "lucide-react": "latest",

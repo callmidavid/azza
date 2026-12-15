@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { PGlite } from "@electric-sql/pglite";
@@ -25,6 +25,7 @@ export interface DbAdapter extends DbClient {
 const globalForDb = globalThis as unknown as {
   __azzaDbAdapter?: DbAdapter | null;
   __azzaAutoInitPromise?: Promise<void> | null;
+  __azzaMigrationCount?: number;
 };
 
 function createPgAdapter(connectionString: string): DbAdapter {
@@ -168,6 +169,15 @@ export async function ensureDbReady(): Promise<DbAdapter> {
       });
     }
     await globalForDb.__azzaAutoInitPromise;
+
+    const migrationFilesCount = readdirSync(
+      join(process.cwd(), "src", "db", "migrations")
+    ).filter((f) => f.endsWith(".sql")).length;
+    if (globalForDb.__azzaMigrationCount !== migrationFilesCount) {
+      const { runMigrations } = await import("./migrate");
+      await runMigrations(db);
+      globalForDb.__azzaMigrationCount = migrationFilesCount;
+    }
 
     // If templates were updated during dev hot-reload, ensure latest seed is present
     const { AWARD_TEMPLATES_SEED } = await import("./seed-data");

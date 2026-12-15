@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MotionProvider } from "@/components/MotionProvider";
+import { VisitorBeacon } from "@/components/VisitorBeacon";
 import { getPublicBaseUrl } from "@/lib/env";
 
 const inter = localFont({
@@ -81,6 +82,7 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${notoSerif.variable}`}>
       <body className="flex min-h-dvh flex-col antialiased selection:bg-[#D4A338]/30 selection:text-[#0F3D2E]">
         <MotionProvider>
+          <VisitorBeacon />
           <SiteHeader />
           <main className="flex-1">{children}</main>
           <SiteFooter />

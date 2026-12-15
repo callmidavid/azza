@@ -309,3 +309,9 @@ body {
     transform: none !important;
   }
 }
+
+@media print {
+  .azza-no-print {
+    display: none !important;
+  }
+}

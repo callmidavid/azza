@@ -3,6 +3,7 @@ import { ensureDbReady } from "@/db";
 import { type AwardImageFormat, renderAwardPng } from "@/lib/award-renderer";
 import { handleApiError, newRequestId } from "@/lib/logger";
 import { getAwardBySlug } from "@/services/awards";
+import { recordAwardDownload } from "@/services/stats";
 
 export async function GET(
   req: NextRequest,
@@ -35,6 +36,7 @@ export async function GET(
 
     if (download) {
       headers["Content-Disposition"] = `attachment; filename="azza-award-${safeFilePart}-${format}.png"`;
+      await recordAwardDownload(db, award.shareSlug, award.templateKey, format);
     }
 
     return new NextResponse(new Uint8Array(pngBuffer), {

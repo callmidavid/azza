@@ -130,6 +130,18 @@ export function AwardShareClient({
     }
   }
 
+  async function trackShareChannel(channel: "whatsapp" | "x" | "native" | "copy_image") {
+    try {
+      await fetch(`/api/v1/awards/${encodeURIComponent(award.shareSlug)}/track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel }),
+      });
+    } catch {
+      // non-blocking telemetry
+    }
+  }
+
   async function handleCopyImage() {
     setShareNote(null);
     const blob = await ensureImageBlob();
@@ -138,6 +150,7 @@ export function AwardShareClient({
       return;
     }
     const ok = await copyImageBlobToClipboard(blob);
+    void trackShareChannel("copy_image");
     if (ok) {
       setCopiedImage(true);
       setShareNote("Certificate image copied! Paste it directly into WhatsApp, X, or any chat.");
@@ -150,6 +163,7 @@ export function AwardShareClient({
 
   async function handleSocialShare(channel: "whatsapp" | "x" | "native") {
     setShareNote(null);
+    void trackShareChannel(channel);
 
     // 1. Mobile & modern browsers: attach the actual PNG File via Web Share API synchronously
     if (
@@ -288,7 +302,11 @@ export function AwardShareClient({
               themeKey={award.themeKey}
               year={new Date(award.createdAt).getFullYear() || 2026}
               stampDrop={justCreated}
+              previewProtected
             />
+            <p className="mt-2.5 text-center text-xs text-[#4B5E56]">
+              Preview watermark is removed automatically when you download or share below.
+            </p>
           </div>
         </motion.div>
 
