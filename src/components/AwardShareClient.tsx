@@ -20,6 +20,7 @@ import { buildXAwardShareText, buildXShareHref } from "@/lib/share";
 import { AwardCardPreview } from "./AwardCardPreview";
 import { ConfettiBurst } from "./ConfettiBurst";
 import { BOUNCY_SPRING, DUO_SPRING } from "./MotionPrimitives";
+import { playCelebrate, playError, playSuccess } from "@/lib/sound";
 
 export function AwardShareClient({
   award,
@@ -32,7 +33,7 @@ export function AwardShareClient({
   const [copiedImage, setCopiedImage] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
-  // Preload 4:5 PNG blob/file on mount so navigator.share({ files }) executes synchronously inside click gesture
+  // Preload rectangular certificate PNG blob/file on mount so navigator.share({ files }) executes synchronously inside click gesture
   const [pngBlob, setPngBlob] = useState<Blob | null>(null);
   const [pngFile, setPngFile] = useState<File | null>(null);
 
@@ -44,10 +45,16 @@ export function AwardShareClient({
   const [reportError, setReportError] = useState<string | null>(null);
 
   const message = award.customMessage?.trim() || award.defaultCopy;
-  const imageEndpoint = `/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=4x5`;
+  const imageEndpoint = `/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=landscape`;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(award.whatsappText)}`;
   const xShareText = buildXAwardShareText(award.recipientName, award.title);
   const xShareHref = buildXShareHref(xShareText, award.shareUrl);
+
+  useEffect(() => {
+    if (justCreated) {
+      playCelebrate();
+    }
+  }, [justCreated]);
 
   useEffect(() => {
     let active = true;
@@ -123,9 +130,11 @@ export function AwardShareClient({
     setShareNote(null);
     try {
       await navigator.clipboard.writeText(award.shareUrl);
+      playSuccess();
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2500);
     } catch {
+      playError();
       setShareNote("Copy this link from your address bar to share.");
     }
   }
@@ -152,10 +161,12 @@ export function AwardShareClient({
     const ok = await copyImageBlobToClipboard(blob);
     void trackShareChannel("copy_image");
     if (ok) {
+      playSuccess();
       setCopiedImage(true);
       setShareNote("Certificate image copied! Paste it directly into WhatsApp, X, or any chat.");
       setTimeout(() => setCopiedImage(false), 2500);
     } else {
+      playSuccess();
       triggerClientDownload(blob);
       setShareNote("Your browser doesn't allow copying images—downloaded the PNG for you instead!");
     }
@@ -251,11 +262,14 @@ export function AwardShareClient({
       );
       const json = await res.json();
       if (!res.ok) {
+        playError();
         setReportError(json.message || "Could not submit report.");
         return;
       }
+      playSuccess();
       setReported(true);
     } catch {
+      playError();
       setReportError("Network error while submitting report.");
     } finally {
       setReporting(false);
@@ -290,9 +304,9 @@ export function AwardShareClient({
           initial={justCreated ? { opacity: 0, scale: 0.9, y: 18 } : { opacity: 1 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={BOUNCY_SPRING}
-          className="min-w-0 lg:col-span-6"
+          className="min-w-0 lg:col-span-7"
         >
-          <div className="mx-auto max-w-md">
+          <div className="mx-auto max-w-2xl">
             <AwardCardPreview
               templateKey={award.templateKey}
               title={award.title}
@@ -301,6 +315,7 @@ export function AwardShareClient({
               message={message}
               themeKey={award.themeKey}
               year={new Date(award.createdAt).getFullYear() || 2026}
+              aspect="landscape"
               stampDrop={justCreated}
               previewProtected
             />
@@ -311,7 +326,7 @@ export function AwardShareClient({
         </motion.div>
 
         {/* Share, Download & Viral CTA Column */}
-        <div className="min-w-0 space-y-6 lg:col-span-6">
+        <div className="min-w-0 space-y-6 lg:col-span-5">
           <div className="rounded-3xl border border-[#E4DAC9] bg-[#FFFDF9] p-5 shadow-sm sm:p-8">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B52B27]/10 px-3 py-1 text-xs font-semibold text-[#B52B27]">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -404,12 +419,12 @@ export function AwardShareClient({
               </p>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <a
-                  href={`/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=4x5&download=1`}
+                  href={`/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=landscape&download=1`}
                   download
                   className="azza-btn-3d inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0F3D2E] px-4 text-xs font-semibold text-[#FFFDF9] hover:bg-[#16523E] sm:text-sm"
                 >
                   <Download className="h-4 w-4 shrink-0 text-[#E7BE5E]" aria-hidden="true" />
-                  <span>4:5 Feed (1080×1350)</span>
+                  <span>Certificate PNG (1400×1000)</span>
                 </a>
                 <a
                   href={`/api/v1/awards/${encodeURIComponent(award.shareSlug)}/image?format=9x16&download=1`}
@@ -451,7 +466,7 @@ export function AwardShareClient({
 
           {/* Discreet Abuse Report Action */}
           <div className="flex items-center justify-between px-2 text-xs text-[#4B5E56]">
-            <span>Azza · useazza.tech</span>
+            <span>Azza · azza.website</span>
             <button
               type="button"
               onClick={() => setReportOpen(true)}

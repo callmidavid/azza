@@ -2,14 +2,14 @@ import { z } from "zod";
 
 const envSchema = z.object({
   APP_ENV: z.enum(["development", "staging", "production"]).default("development"),
-  APP_BASE_URL: z.string().url().default("https://useazza.tech"),
+  APP_BASE_URL: z.string().url().default("https://azza.website"),
   PUBLIC_ASSET_BASE_URL: z.string().url().optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   DATABASE_URL: z.string().min(1).optional(),
   SESSION_SECRET: z.string().optional(),
   INVITE_TOKEN_SECRET: z.string().optional(),
   ADMIN_MODERATION_TOKEN: z.string().optional(),
-  NEXT_PUBLIC_SUPPORT_EMAIL: z.string().email().default("hello@useazza.tech"),
+  NEXT_PUBLIC_SUPPORT_EMAIL: z.string().email().default("hello@azza.website"),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -25,14 +25,14 @@ export function getEnv(): AppEnv {
 
   const parsed = envSchema.safeParse({
     APP_ENV: process.env.APP_ENV || (process.env.NODE_ENV === "production" ? "production" : "development"),
-    APP_BASE_URL: process.env.APP_BASE_URL || (process.env.NODE_ENV === "production" ? "https://useazza.tech" : "http://localhost:3000"),
+    APP_BASE_URL: process.env.APP_BASE_URL || (process.env.NODE_ENV === "production" ? "https://azza.website" : "http://localhost:3000"),
     PUBLIC_ASSET_BASE_URL: process.env.PUBLIC_ASSET_BASE_URL || undefined,
     LOG_LEVEL: process.env.LOG_LEVEL || "info",
     DATABASE_URL: process.env.DATABASE_URL || undefined,
     SESSION_SECRET: process.env.SESSION_SECRET || undefined,
     INVITE_TOKEN_SECRET: process.env.INVITE_TOKEN_SECRET || undefined,
     ADMIN_MODERATION_TOKEN: process.env.ADMIN_MODERATION_TOKEN || undefined,
-    NEXT_PUBLIC_SUPPORT_EMAIL: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@useazza.tech",
+    NEXT_PUBLIC_SUPPORT_EMAIL: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@azza.website",
   });
 
   if (!parsed.success) {

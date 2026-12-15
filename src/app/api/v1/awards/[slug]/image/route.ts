@@ -16,7 +16,7 @@ export async function GET(
   try {
     const { slug } = await context.params;
     const rawFormat = req.nextUrl.searchParams.get("format");
-    const format: AwardImageFormat = rawFormat === "9x16" ? "9x16" : "4x5";
+    const format: AwardImageFormat = rawFormat === "9x16" ? "9x16" : "landscape";
     const download = req.nextUrl.searchParams.get("download") === "1";
 
     const db = await ensureDbReady();

@@ -89,7 +89,7 @@ async function generateOgImage() {
               fontWeight: 700,
             }}
           >
-            useazza.tech
+            azza.website
           </div>
         </div>
 

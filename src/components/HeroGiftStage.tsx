@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Gift, Trophy, EyeOff } from "lucide-react";
 import { DUO_SPRING } from "./MotionPrimitives";
+import { playUnwrapShake } from "@/lib/sound";
 
 export function HeroGiftStage() {
   return (
@@ -84,6 +85,17 @@ export function HeroGiftStage() {
           transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.1 }}
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.96 }}
+          onClick={() => playUnwrapShake()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              playUnwrapShake();
+            }
+          }}
+          data-sound="none"
+          aria-label="Jiggle Santa's gift box"
           className="flex cursor-pointer flex-col items-center justify-center md:col-span-6"
         >
           <svg

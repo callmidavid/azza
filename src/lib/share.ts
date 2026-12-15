@@ -38,7 +38,7 @@ export function buildWhatsAppShareHref(text: string): string {
 }
 
 export function buildXAwardShareText(recipientName: string, awardTitle: string): string {
-  return `🏆 ${recipientName} just won the ${awardTitle} on Azza! Give your friends the awards they deserve at useazza.tech`;
+  return `🏆 ${recipientName} just won the ${awardTitle} on Azza! Give your friends the awards they deserve at azza.website`;
 }
 
 export function buildXShareHref(text: string, url: string): string {

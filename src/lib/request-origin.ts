@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { getPublicBaseUrl } from "./env";
 
 /**
- * Resolves the active origin for the current request (e.g. https://useazza.vercel.app or https://useazza.tech)
+ * Resolves the active origin for the current request (e.g. https://azza.website or a preview host)
  * so Open Graph images, share links, and invite URLs always match the deployed host.
  */
 export function getOriginFromHeaders(headers: Headers): string {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AzzaWordmark } from "./AzzaLogo";
 
 export function SiteFooter() {
-  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@useazza.tech";
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@azza.website";
 
   return (
     <footer className="border-t border-[#E4DAC9] bg-[#F4ECE0]/70">
@@ -10,7 +10,7 @@ export function SiteFooter() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
             <AzzaWordmark size={28} />
-            <span className="text-xs font-medium text-[#4B5E56]">useazza.tech</span>
+            <span className="text-xs font-medium text-[#4B5E56]">azza.website</span>
           </div>
           <p className="text-sm text-[#4B5E56]">
             Your friends. Your secrets. Your Christmas.

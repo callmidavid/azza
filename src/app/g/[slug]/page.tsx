@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatBudgetRange, formatExchangeDate } from "@/lib/format";
+import { playError, playSuccess } from "@/lib/sound";
 import type { GroupStatus } from "@/services/groups";
 
 interface InvitePreview {
@@ -80,11 +81,14 @@ export default function JoinByInvitePage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        playError();
         setJoinError(data.message || "Could not join this group.");
         return;
       }
+      playSuccess();
       router.push(`/g/${data.groupId}/dashboard`);
     } catch {
+      playError();
       setJoinError("Network error while joining. Please try again.");
     } finally {
       setJoining(false);

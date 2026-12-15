@@ -7,7 +7,7 @@ import { AwardMemeIllustration, AwardWinnerSeal } from "@/components/AwardMemeIl
 import { AWARD_THEMES } from "@/db/seed-data";
 import type { AwardDto } from "@/services/awards";
 
-export type AwardImageFormat = "4x5" | "9x16";
+export type AwardImageFormat = "landscape" | "4x5" | "9x16";
 
 interface LoadedFonts {
   serifRegular: Buffer;
@@ -80,29 +80,30 @@ async function loadAdditionalAsset(code: string, segment: string): Promise<strin
 
 function getRecipientFontSize(name: string, isStory: boolean): number {
   const len = name.length;
-  if (len <= 12) return isStory ? 82 : 76;
+  if (len <= 12) return isStory ? 82 : 74;
   if (len <= 20) return isStory ? 66 : 60;
   if (len <= 32) return isStory ? 52 : 46;
-  return isStory ? 42 : 38;
+  return isStory ? 42 : 36;
 }
 
 function getTitleFontSize(title: string, isStory: boolean): number {
   const len = title.length;
-  if (len <= 20) return isStory ? 56 : 52;
-  if (len <= 30) return isStory ? 48 : 44;
-  return isStory ? 42 : 38;
+  if (len <= 20) return isStory ? 56 : 50;
+  if (len <= 30) return isStory ? 48 : 42;
+  return isStory ? 42 : 36;
 }
 
 export async function renderAwardPng(
   award: AwardDto,
-  format: AwardImageFormat = "4x5"
+  format: AwardImageFormat = "landscape"
 ): Promise<Buffer> {
   const fonts = loadFonts();
   const theme = AWARD_THEMES[award.themeKey] || AWARD_THEMES["evergreen-gold"];
   const isStory = format === "9x16";
 
-  const width = 1080;
-  const height = isStory ? 1920 : 1350;
+  // Classic rectangular landscape certificate (1400x1000, 7:5) by default; 1080x1920 optional story.
+  const width = isStory ? 1080 : 1400;
+  const height = isStory ? 1920 : 1000;
   const year = new Date(award.createdAt).getFullYear() || 2026;
   const bodyCopy = award.customMessage?.trim() || award.defaultCopy;
   const recipientFontSize = getRecipientFontSize(award.recipientName, isStory);
@@ -118,7 +119,7 @@ export async function renderAwardPng(
         justifyContent: "center",
         alignItems: "center",
         backgroundColor: theme.bg,
-        padding: isStory ? "76px 56px" : "52px 52px",
+        padding: isStory ? "76px 56px" : "46px 54px",
         fontFamily: "Inter",
       }}
     >
@@ -131,10 +132,10 @@ export async function renderAwardPng(
           width: "100%",
           height: "100%",
           border: `5px solid ${theme.accent}`,
-          borderRadius: "36px",
+          borderRadius: isStory ? "36px" : "30px",
           backgroundColor: "#FFFDF9",
           color: "#15221D",
-          padding: isStory ? "72px 64px" : "56px 56px",
+          padding: isStory ? "72px 64px" : "44px 68px",
         }}
       >
         {/* Top Row: Azza Certificate + Category Pill */}
@@ -157,7 +158,7 @@ export async function renderAwardPng(
                 color: "#4B5E56",
               }}
             >
-              AZZA CERTIFICATE
+              AZZA AWARD CARD
             </span>
           </div>
 
@@ -185,22 +186,22 @@ export async function renderAwardPng(
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
-            gap: "36px",
+            gap: isStory ? "36px" : "34px",
             width: "100%",
-            marginTop: isStory ? "48px" : "24px",
+            marginTop: isStory ? "48px" : "10px",
           }}
         >
           <div style={{ display: "flex", flexShrink: 0 }}>
             <AwardMemeIllustration
               templateKey={award.templateKey}
-              size={isStory ? 240 : 210}
+              size={isStory ? 240 : 176}
             />
           </div>
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              maxWidth: "560px",
+              maxWidth: isStory ? "560px" : "860px",
             }}
           >
             <div
@@ -246,9 +247,9 @@ export async function renderAwardPng(
             style={{
               display: "flex",
               justifyContent: "center",
-              width: "88%",
+              width: isStory ? "88%" : "78%",
               borderBottom: "3px solid #15221D",
-              paddingBottom: "18px",
+              paddingBottom: isStory ? "18px" : "14px",
               paddingTop: "8px",
             }}
           >
@@ -271,13 +272,13 @@ export async function renderAwardPng(
 
           <div
             style={{
-              fontSize: isStory ? "34px" : "30px",
-              lineHeight: 1.45,
+              fontSize: isStory ? "34px" : "28px",
+              lineHeight: 1.4,
               color: "#4B5E56",
               textAlign: "center",
-              maxWidth: "820px",
+              maxWidth: isStory ? "820px" : "960px",
               wordBreak: "break-word",
-              paddingTop: "12px",
+              paddingTop: isStory ? "12px" : "6px",
               display: "flex",
               justifyContent: "center",
             }}
@@ -292,7 +293,7 @@ export async function renderAwardPng(
             display: "flex",
             flexDirection: "column",
             width: "100%",
-            gap: "24px",
+            gap: isStory ? "24px" : "18px",
           }}
         >
           <div
@@ -302,8 +303,8 @@ export async function renderAwardPng(
               alignItems: "flex-end",
               justifyContent: "space-between",
               width: "100%",
-              paddingLeft: "16px",
-              paddingRight: "16px",
+              paddingLeft: isStory ? "16px" : "28px",
+              paddingRight: isStory ? "16px" : "28px",
             }}
           >
             {/* Date Signature */}
@@ -312,7 +313,7 @@ export async function renderAwardPng(
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                width: "240px",
+                width: isStory ? "240px" : "300px",
               }}
             >
               <span
@@ -344,7 +345,7 @@ export async function renderAwardPng(
             {/* Golden Laurel Seal */}
             <div style={{ display: "flex", justifyContent: "center" }}>
               <AwardWinnerSeal
-                size={isStory ? 168 : 148}
+                size={isStory ? 168 : 136}
                 accentColor="#D4A338"
                 textColor="#7A5810"
               />
@@ -356,7 +357,7 @@ export async function renderAwardPng(
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                width: "240px",
+                width: isStory ? "240px" : "300px",
               }}
             >
               <span
@@ -400,7 +401,7 @@ export async function renderAwardPng(
           >
             <span style={{ fontSize: "20px", color: "#4B5E56" }}>Made with Azza</span>
             <span style={{ fontSize: "22px", fontWeight: 700, color: "#0F3D2E" }}>
-              useazza.tech
+              azza.website
             </span>
           </div>
         </div>

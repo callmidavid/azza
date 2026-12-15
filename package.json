@@ -2,7 +2,7 @@
   "name": "azza",
   "version": "1.0.0",
   "private": true,
-  "description": "AZZA — Secret Gift Exchange & Shareable Friendship Awards (https://useazza.tech)",
+  "description": "AZZA — Secret Gift Exchange & Shareable Friendship Awards (https://azza.website)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

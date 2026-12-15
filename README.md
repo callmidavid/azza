@@ -1,6 +1,6 @@
 # AZZA — Your friends. Your secrets. Your Christmas.
 
-**Production Domain:** [https://useazza.tech](https://useazza.tech)
+**Production Domain:** [https://azza.website](https://azza.website)
 
 Azza is a mobile-first social Christmas web application built with Next.js (App Router), TypeScript, Tailwind CSS, PostgreSQL, and Satori/Resvg. It delivers two core experiences:
 
@@ -106,22 +106,22 @@ bun run start       # Start production server
 
 ---
 
-## Production Deployment Checklist (`https://useazza.tech`)
+## Production Deployment Checklist (`https://azza.website`)
 
 1. Provision a managed PostgreSQL 15+ database (e.g. Neon, Supabase, RDS) with automated daily backups and point-in-time recovery enabled.
 2. Configure production environment variables (never commit `.env`):
    - `APP_ENV=production`
-   - `APP_BASE_URL=https://useazza.tech`
-   - `PUBLIC_ASSET_BASE_URL=https://useazza.tech`
+   - `APP_BASE_URL=https://azza.website`
+   - `PUBLIC_ASSET_BASE_URL=https://azza.website`
    - `DATABASE_URL=<production-postgres-url>`
    - `SESSION_SECRET=<openssl rand -hex 32>`
    - `INVITE_TOKEN_SECRET=<openssl rand -hex 32>`
-   - `NEXT_PUBLIC_SUPPORT_EMAIL=hello@useazza.tech`
+   - `NEXT_PUBLIC_SUPPORT_EMAIL=hello@azza.website`
 3. Run migrations & seed against staging first, then production:
    ```bash
    bun run db:migrate
    bun run db:seed
    ```
-4. Deploy the Next.js application (e.g. Vercel or Node/Bun container behind HTTPS) and configure custom domain DNS (`useazza.tech` + `www.useazza.tech` canonical redirect to `https://useazza.tech`).
+4. Deploy the Next.js application (e.g. Vercel or Node/Bun container behind HTTPS) and configure custom domain DNS (`azza.website` + `www.azza.website` canonical redirect to `https://azza.website`).
 5. Verify `/api/v1/health`, `/api/v1/ready`, `/sitemap.xml`, `/robots.txt`, live 3-person gift exchange privacy, and PNG award download + WhatsApp preview on a real mobile device.
 6. Remove any pre-launch test groups or test awards before public announcement.

@@ -17,6 +17,7 @@ import {
 import { ConfettiBurst } from "@/components/ConfettiBurst";
 import { BOUNCY_SPRING, DUO_SPRING } from "@/components/MotionPrimitives";
 import { formatBudgetRange, formatExchangeDate } from "@/lib/format";
+import { playCelebrate, playUnwrapShake } from "@/lib/sound";
 import type { SafeAssignedGiftDto } from "@/services/groups";
 
 export default function MyAssignedGiftPage() {
@@ -56,9 +57,11 @@ export default function MyAssignedGiftPage() {
 
   function handleUnwrap() {
     if (stage !== "sealed") return;
+    playUnwrapShake();
     setStage("opening");
     setTimeout(() => {
       setStage("revealed");
+      playCelebrate();
     }, 440);
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, EyeOff, Gift, Link as LinkIcon, Lock } from "lucide-react";
+import { playError, playSuccess } from "@/lib/sound";
 
 export default function GiftRequestPage() {
   const params = useParams<{ slug: string }>();
@@ -88,14 +89,17 @@ export default function GiftRequestPage() {
       });
       const json = await res.json();
       if (!res.ok) {
+        playError();
         setSaveError(json.message || "Could not save your gift request.");
         return;
       }
+      playSuccess();
       setSavedSuccess(true);
       setTimeout(() => {
         router.push(`/g/${groupId}/dashboard`);
       }, 600);
     } catch {
+      playError();
       setSaveError("Network error while saving your request.");
     } finally {
       setSaving(false);

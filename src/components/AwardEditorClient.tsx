@@ -10,6 +10,7 @@ import { AWARD_THEME_KEYS, type AwardThemeKey } from "@/lib/validation";
 import type { AwardTemplateDto } from "@/services/awards";
 import { AwardCardPreview } from "./AwardCardPreview";
 import { BOUNCY_SPRING } from "./MotionPrimitives";
+import { playCelebrate, playError, playPop } from "@/lib/sound";
 
 export function AwardEditorClient({
   templates,
@@ -36,6 +37,7 @@ export function AwardEditorClient({
   );
 
   function handleTemplateChange(nextKey: string) {
+    playPop();
     setTemplateKey(nextKey);
     const found = templates.find((t) => t.key === nextKey);
     if (found) {
@@ -61,11 +63,14 @@ export function AwardEditorClient({
       });
       const json = await res.json();
       if (!res.ok) {
+        playError();
         setError(json.message || "Could not create your award card.");
         return;
       }
+      playCelebrate();
       router.push(`/a/${encodeURIComponent(json.award.shareSlug)}?created=1`);
     } catch {
+      playError();
       setError("Network error while creating your award. Please try again.");
     } finally {
       setSubmitting(false);
@@ -88,6 +93,7 @@ export function AwardEditorClient({
       <div className="mt-3 grid grid-cols-2 gap-2 rounded-full border border-[#E4DAC9] bg-[#F4ECE0] p-1 lg:hidden">
         <button
           type="button"
+          data-sound="pop"
           onClick={() => setMobileView("edit")}
           className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors ${
             mobileView === "edit"
@@ -100,6 +106,7 @@ export function AwardEditorClient({
         </button>
         <button
           type="button"
+          data-sound="pop"
           onClick={() => setMobileView("preview")}
           className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors ${
             mobileView === "preview"
@@ -118,7 +125,7 @@ export function AwardEditorClient({
           onSubmit={handleGenerate}
           className={`${
             mobileView === "preview" ? "hidden lg:block" : "block"
-          } space-y-5 rounded-3xl border border-[#E4DAC9] bg-[#FFFDF9] p-5 shadow-sm sm:space-y-6 sm:p-8 lg:col-span-6`}
+          } space-y-5 rounded-3xl border border-[#E4DAC9] bg-[#FFFDF9] p-5 shadow-sm sm:space-y-6 sm:p-8 lg:col-span-5`}
         >
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B52B27]/10 px-3 py-1 text-xs font-semibold text-[#B52B27]">
@@ -224,6 +231,7 @@ export function AwardEditorClient({
                   <button
                     key={key}
                     type="button"
+                    data-sound="pop"
                     onClick={() => setThemeKey(key)}
                     aria-pressed={active}
                     className={`flex min-h-[46px] items-center gap-2.5 rounded-xl border px-3.5 text-left text-xs font-semibold transition-all ${
@@ -257,11 +265,11 @@ export function AwardEditorClient({
         <div
           className={`${
             mobileView === "edit" ? "hidden lg:block" : "block"
-          } lg:sticky lg:top-24 lg:col-span-6`}
+          } lg:sticky lg:top-24 lg:col-span-7`}
         >
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#4B5E56]">
-              Live Card Preview (4:5)
+              Live Certificate Preview (7:5)
             </span>
             <span className="text-xs text-[#4B5E56]">Matches PNG export</span>
           </div>
@@ -270,7 +278,7 @@ export function AwardEditorClient({
             initial={{ scale: 0.965, opacity: 0.85 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={BOUNCY_SPRING}
-            className="mx-auto max-w-md"
+            className="mx-auto max-w-2xl"
           >
             <AwardCardPreview
               templateKey={selectedTemplate.key}
@@ -279,6 +287,7 @@ export function AwardEditorClient({
               recipientName={recipientName}
               message={previewMessage}
               themeKey={themeKey}
+              aspect="landscape"
             />
           </motion.div>
         </div>

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { ConfettiBurst } from "@/components/ConfettiBurst";
 import { SUPPORTED_CURRENCIES } from "@/lib/validation";
+import { playCelebrate, playError, playSuccess } from "@/lib/sound";
 
 interface CreatedGroupResponse {
   groupId: string;
@@ -61,6 +62,7 @@ export default function NewGiftExchangePage() {
 
       const data = await res.json();
       if (!res.ok) {
+        playError();
         setError(data.message || "Could not create your gift exchange.");
         return;
       }
@@ -78,7 +80,9 @@ export default function NewGiftExchangePage() {
       }
 
       setCreated(data);
+      playCelebrate();
     } catch {
+      playError();
       setError("Network error while creating group. Please try again.");
     } finally {
       setSubmitting(false);
@@ -89,6 +93,7 @@ export default function NewGiftExchangePage() {
     if (!created) return;
     try {
       await navigator.clipboard.writeText(created.inviteUrl);
+      playSuccess();
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -96,6 +101,7 @@ export default function NewGiftExchangePage() {
       const input = document.getElementById("invite-url-field") as HTMLInputElement | null;
       input?.select();
       document.execCommand("copy");
+      playSuccess();
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     }

@@ -7,13 +7,13 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
-  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@useazza.tech";
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@azza.website";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="rounded-3xl border border-[#E4DAC9] bg-[#FFFDF9] p-6 sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#B52B27]">
-          Azza · useazza.tech
+          Azza · azza.website
         </p>
         <h1 className="mt-2 font-serif text-3xl font-bold text-[#0F3D2E] sm:text-4xl">
           Terms of Use

@@ -40,8 +40,8 @@ export async function generateMetadata({
           {
             url: award.imageUrl4x5,
             secureUrl: award.imageUrl4x5,
-            width: 1080,
-            height: 1350,
+            width: 1400,
+            height: 1000,
             type: "image/png",
             alt: `${award.recipientName} — ${award.title}`,
           },

@@ -34,7 +34,7 @@ export async function recordAwardDownload(
   db: DbAdapter,
   shareSlug: string,
   templateKey: string,
-  format: "4x5" | "9x16"
+  format: "landscape" | "4x5" | "9x16"
 ): Promise<void> {
   await db.query(
     `INSERT INTO audit_events (event_type, metadata)

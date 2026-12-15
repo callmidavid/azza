@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatBudgetRange, formatExchangeDate } from "@/lib/format";
+import { playCelebrate, playError, playSuccess } from "@/lib/sound";
 import type { SafeGroupDashboardDto } from "@/services/groups";
 
 export default function GroupDashboardPage() {
@@ -93,12 +94,15 @@ export default function GroupDashboardPage() {
       });
       const json = await res.json();
       if (!res.ok) {
+        playError();
         setActionError(json.message || "Could not start the exchange yet.");
         return;
       }
+      playCelebrate();
       setConfirmStart(false);
       await loadDashboard();
     } catch {
+      playError();
       setActionError("Network error while starting the exchange.");
     } finally {
       setStarting(false);
@@ -156,6 +160,7 @@ export default function GroupDashboardPage() {
     if (!savedInvite) return;
     try {
       await navigator.clipboard.writeText(savedInvite.inviteUrl);
+      playSuccess();
       setCopiedInvite(true);
       setTimeout(() => setCopiedInvite(false), 2400);
     } catch {
@@ -172,9 +177,11 @@ export default function GroupDashboardPage() {
       });
       const json = await res.json();
       if (!res.ok) {
+        playError();
         setActionError(json.message || "Could not generate recovery code.");
         return;
       }
+      playSuccess();
       setRecoveryCode(json.recoveryCode);
     } catch {
       setActionError("Network error generating recovery code.");

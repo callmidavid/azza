@@ -48,6 +48,7 @@ export function AwardsGalleryClient({ templates }: { templates: AwardTemplateDto
               <button
                 key={tab.key}
                 type="button"
+                data-sound="pop"
                 onClick={() => setFilter(tab.key)}
                 className={`relative min-h-[42px] rounded-full px-4 text-xs font-semibold transition-colors sm:min-h-[44px] sm:px-5 sm:text-sm ${
                   active
