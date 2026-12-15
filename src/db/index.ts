@@ -14,16 +14,17 @@ export interface DbClient {
     sql: string,
     params?: unknown[]
   ): Promise<QueryResult<T>>;
+  execRaw(sql: string): Promise<void>;
 }
 
 export interface DbAdapter extends DbClient {
   withTransaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T>;
-  execRaw(sql: string): Promise<void>;
   close(): Promise<void>;
 }
 
 const globalForDb = globalThis as unknown as {
   __azzaDbAdapter?: DbAdapter | null;
+  __azzaDbUrl?: string | undefined;
   __azzaAutoInitPromise?: Promise<void> | null;
   __azzaMigrationCount?: number;
 };
@@ -52,6 +53,9 @@ function createPgAdapter(connectionString: string): DbAdapter {
           ) {
             const res = await client.query<R>(sql, params);
             return { rows: res.rows, rowCount: res.rowCount };
+          },
+          async execRaw(sql: string) {
+            await client.query(sql);
           },
         };
         const result = await fn(txClient);
@@ -98,6 +102,9 @@ function createPgliteAdapter(dataDir?: string): DbAdapter {
             const res = await tx.query<R>(sql, params);
             return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
           },
+          async execRaw(sql: string) {
+            await tx.exec(sql);
+          },
         };
         return fn(txClient);
       });
@@ -112,10 +119,22 @@ function createPgliteAdapter(dataDir?: string): DbAdapter {
 }
 
 export function getDb(): DbAdapter {
-  if (globalForDb.__azzaDbAdapter) return globalForDb.__azzaDbAdapter;
-
   const env = getEnv();
   const url = env.DATABASE_URL;
+  const resolvedKey = url || "__default_pglite__";
+
+  if (globalForDb.__azzaDbAdapter && globalForDb.__azzaDbUrl === resolvedKey) {
+    return globalForDb.__azzaDbAdapter;
+  }
+
+  // If DATABASE_URL changed (e.g. .env.local reloaded in dev), reset init state
+  if (globalForDb.__azzaDbAdapter && globalForDb.__azzaDbUrl !== resolvedKey) {
+    const old = globalForDb.__azzaDbAdapter;
+    globalForDb.__azzaDbAdapter = null;
+    globalForDb.__azzaAutoInitPromise = null;
+    globalForDb.__azzaMigrationCount = undefined;
+    void old.close().catch(() => {});
+  }
 
   if (!url || url.startsWith("pglite://") || url === "memory://") {
     if (env.APP_ENV === "production" || env.APP_ENV === "staging") {
@@ -128,10 +147,12 @@ export function getDb(): DbAdapter {
           ? url.replace(/^pglite:\/\//, "")
           : join(process.cwd(), ".azza-data", "pg");
     globalForDb.__azzaDbAdapter = createPgliteAdapter(dir);
+    globalForDb.__azzaDbUrl = resolvedKey;
     return globalForDb.__azzaDbAdapter;
   }
 
   globalForDb.__azzaDbAdapter = createPgAdapter(url);
+  globalForDb.__azzaDbUrl = resolvedKey;
   return globalForDb.__azzaDbAdapter;
 }
 
@@ -140,7 +161,9 @@ export function getDb(): DbAdapter {
  */
 export function setDbForTests(adapter: DbAdapter | null): void {
   globalForDb.__azzaDbAdapter = adapter;
+  globalForDb.__azzaDbUrl = adapter ? "memory://" : undefined;
   globalForDb.__azzaAutoInitPromise = null;
+  globalForDb.__azzaMigrationCount = undefined;
 }
 
 export function createInMemoryTestDb(): DbAdapter {
@@ -148,46 +171,45 @@ export function createInMemoryTestDb(): DbAdapter {
 }
 
 /**
- * Ensures schema + seed data are initialized in local development/test PGlite mode.
- * In staging/production, migrations must be run via `bun run db:migrate`.
+ * Ensures schema migrations and award template seeds are applied on first boot
+ * (for both embedded dev DB and freshly connected PostgreSQL databases).
  */
 export async function ensureDbReady(): Promise<DbAdapter> {
   const db = getDb();
-  const env = getEnv();
-  const usingEmbeddedDevDb =
-    !env.DATABASE_URL || env.DATABASE_URL.startsWith("pglite://") || env.DATABASE_URL === "memory://";
 
-  if (usingEmbeddedDevDb) {
-    if (!globalForDb.__azzaAutoInitPromise) {
-      globalForDb.__azzaAutoInitPromise = (async () => {
-        const { runMigrations, seedAwardTemplates } = await import("./migrate");
-        await runMigrations(db);
-        await seedAwardTemplates(db);
-      })().catch((err) => {
-        globalForDb.__azzaAutoInitPromise = null;
-        throw err;
-      });
-    }
-    await globalForDb.__azzaAutoInitPromise;
-
-    const migrationFilesCount = readdirSync(
-      join(process.cwd(), "src", "db", "migrations")
-    ).filter((f) => f.endsWith(".sql")).length;
-    if (globalForDb.__azzaMigrationCount !== migrationFilesCount) {
-      const { runMigrations } = await import("./migrate");
+  if (!globalForDb.__azzaAutoInitPromise) {
+    globalForDb.__azzaAutoInitPromise = (async () => {
+      const { runMigrations, seedAwardTemplates } = await import("./migrate");
+      const { AWARD_TEMPLATES_SEED } = await import("./seed-data");
       await runMigrations(db);
-      globalForDb.__azzaMigrationCount = migrationFilesCount;
-    }
+      const countRes = await db.query<{ cnt: string }>(
+        "SELECT COUNT(*)::text AS cnt FROM award_templates WHERE active = TRUE"
+      );
+      if (Number(countRes.rows[0]?.cnt || 0) < AWARD_TEMPLATES_SEED.length) {
+        await seedAwardTemplates(db);
+      }
+    })().catch((err) => {
+      globalForDb.__azzaAutoInitPromise = null;
+      throw err;
+    });
+  }
+  await globalForDb.__azzaAutoInitPromise;
 
-    // If templates were updated during dev hot-reload, ensure latest seed is present
+  const migrationFilesCount = readdirSync(
+    join(process.cwd(), "src", "db", "migrations")
+  ).filter((f) => f.endsWith(".sql")).length;
+
+  if (globalForDb.__azzaMigrationCount !== migrationFilesCount) {
+    const { runMigrations, seedAwardTemplates } = await import("./migrate");
     const { AWARD_TEMPLATES_SEED } = await import("./seed-data");
+    await runMigrations(db);
     const countRes = await db.query<{ cnt: string }>(
       "SELECT COUNT(*)::text AS cnt FROM award_templates WHERE active = TRUE"
     );
     if (Number(countRes.rows[0]?.cnt || 0) < AWARD_TEMPLATES_SEED.length) {
-      const { seedAwardTemplates } = await import("./migrate");
       await seedAwardTemplates(db);
     }
+    globalForDb.__azzaMigrationCount = migrationFilesCount;
   }
 
   return db;

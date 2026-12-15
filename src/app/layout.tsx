@@ -79,7 +79,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoSerif.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${notoSerif.variable}`}
+    >
       <body className="flex min-h-dvh flex-col antialiased selection:bg-[#D4A338]/30 selection:text-[#0F3D2E]">
         <MotionProvider>
           <VisitorBeacon />

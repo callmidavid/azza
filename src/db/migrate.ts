@@ -9,30 +9,41 @@ export async function runMigrations(db: DbAdapter): Promise<string[]> {
     .filter((f) => f.endsWith(".sql"))
     .sort();
 
-  await db.execRaw(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      version VARCHAR(128) PRIMARY KEY,
-      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  return db.withTransaction(async (tx) => {
+    // Prevent concurrent cold-start/SSR worker race on PostgreSQL
+    try {
+      await tx.query("SELECT pg_advisory_xact_lock(918273645)");
+    } catch {
+      // Ignore if engine does not support advisory locks
+    }
+
+    await tx.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version VARCHAR(128) PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    const appliedRes = await tx.query<{ version: string }>(
+      "SELECT version FROM schema_migrations"
     );
-  `);
+    const applied = new Set(appliedRes.rows.map((r) => r.version));
 
-  const appliedRes = await db.query<{ version: string }>("SELECT version FROM schema_migrations");
-  const applied = new Set(appliedRes.rows.map((r) => r.version));
+    const newlyApplied: string[] = [];
 
-  const newlyApplied: string[] = [];
+    for (const file of files) {
+      if (applied.has(file)) continue;
+      const sql = readFileSync(join(migrationsDir, file), "utf8");
+      await tx.execRaw(sql);
+      await tx.query(
+        "INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT (version) DO NOTHING",
+        [file]
+      );
+      newlyApplied.push(file);
+    }
 
-  for (const file of files) {
-    if (applied.has(file)) continue;
-    const sql = readFileSync(join(migrationsDir, file), "utf8");
-    await db.execRaw(sql);
-    await db.query(
-      "INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT (version) DO NOTHING",
-      [file]
-    );
-    newlyApplied.push(file);
-  }
-
-  return newlyApplied;
+    return newlyApplied;
+  });
 }
 
 export async function seedAwardTemplates(db: DbAdapter): Promise<number> {

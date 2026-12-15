@@ -21,7 +21,7 @@ let cachedEnv: AppEnv | null = null;
  * Fails loudly in staging/production when required secrets or DATABASE_URL are missing.
  */
 export function getEnv(): AppEnv {
-  if (cachedEnv) return cachedEnv;
+  if (cachedEnv && process.env.NODE_ENV === "production") return cachedEnv;
 
   const parsed = envSchema.safeParse({
     APP_ENV: process.env.APP_ENV || (process.env.NODE_ENV === "production" ? "production" : "development"),
