@@ -25,6 +25,7 @@ export interface DbAdapter extends DbClient {
 const globalForDb = globalThis as unknown as {
   __azzaDbAdapter?: DbAdapter | null;
   __azzaDbUrl?: string | undefined;
+  __azzaTestOverride?: boolean;
   __azzaAutoInitPromise?: Promise<void> | null;
   __azzaMigrationCount?: number;
 };
@@ -119,6 +120,10 @@ function createPgliteAdapter(dataDir?: string): DbAdapter {
 }
 
 export function getDb(): DbAdapter {
+  if (globalForDb.__azzaTestOverride && globalForDb.__azzaDbAdapter) {
+    return globalForDb.__azzaDbAdapter;
+  }
+
   const env = getEnv();
   const url = env.DATABASE_URL;
   const resolvedKey = url || "__default_pglite__";
@@ -161,6 +166,7 @@ export function getDb(): DbAdapter {
  */
 export function setDbForTests(adapter: DbAdapter | null): void {
   globalForDb.__azzaDbAdapter = adapter;
+  globalForDb.__azzaTestOverride = Boolean(adapter);
   globalForDb.__azzaDbUrl = adapter ? "memory://" : undefined;
   globalForDb.__azzaAutoInitPromise = null;
   globalForDb.__azzaMigrationCount = undefined;
